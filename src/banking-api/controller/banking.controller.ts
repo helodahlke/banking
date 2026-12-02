@@ -6,8 +6,12 @@ export const router = express.Router();
 
 router.post('/event', async (req: any, res: any) => {
     const { body } = req
-    save(body)
-    res.status(201).end()
+    try{
+        await save(body)
+        res.status(201).end()
+    } catch (error){
+        return res.status(404).end()
+    }
 })
   
 router.get('/balance', async (req: any, res: any) => {
