@@ -1,14 +1,7 @@
-import express from 'express'
-import bodyParser from "body-parser"
-import { router } from './controller/banking.controller.js'
-export const app = express()
+import { app } from './app.js';
 
-const port = 3000
-
-app.use(bodyParser.json({ limit: '5mb' }))
-
-app.use('/', router)
+const port = 3000;
 
 app.listen(port, () => {
-  console.log(`Banking API listening on port ${port}`)
-})
+  console.log(`Banking API listening on port ${port}`);
+});

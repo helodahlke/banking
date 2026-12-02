@@ -27,14 +27,15 @@ async function adjustBalanceAfterDeposit(allRegisters: Register, payload: Deposi
   const account = allRegisters.accounts.find(
     account => account.id === payload.destination.id
   );
-  
-  if (account) {
-    account.balance += payload.destination.balance;
+
+  if (!account) {
+    throw new Error('Account not found');
   }
-  
+
+  account.balance += payload.destination.balance;
 }
 
-async function adjustBalanceAfterWithdraw(allRegisters: Register, payload: Withdraw) {
+function adjustBalanceAfterWithdraw(allRegisters: Register, payload: Withdraw) {
   const account = allRegisters.accounts.find(
     account => account.id === payload.origin
   );
@@ -42,13 +43,18 @@ async function adjustBalanceAfterWithdraw(allRegisters: Register, payload: Withd
   if (account) {
     account.balance -= payload.amount;
   }  
+
+  if (!account) {
+    throw new Error("Non existing account");
+  }
+
 }
 
 
-async function adjustBalanceAfterTransfer(
+function adjustBalanceAfterTransfer(
   allRegisters: Register,
   payload: Transfer
-): Promise<void> {
+) {
 
   const originAccount = allRegisters.accounts.find(
     account => account.id === payload.origin
@@ -72,14 +78,9 @@ async function adjustBalanceAfterTransfer(
 
 
 async function createAccount(allRegisters: Register, event: Deposit) {
-    
-    const accountExists = allRegisters.accounts.some(
-      account => account.id === event.destination.id
-    );
 
-    if (!accountExists) {
-      allRegisters.accounts.push(event.destination);
-    }  
+  allRegisters.accounts.push(event.destination);
+
 }
 
 

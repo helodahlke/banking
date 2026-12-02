@@ -1,6 +1,6 @@
 
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { Register } from '../interface/event.interface.js';
 import { createAccount,
@@ -11,15 +11,30 @@ import { createAccount,
 } from '../services/operations.service.js';
 
 import { Event } from '../interface/event.interface.js';
-import { parse } from 'node:path';
+import { env } from '../config/env.js';
+
+const dataPath = env.storePath;
+
 
 async function validations(event: Event) {
  
   let allRegisters = await getAllRegisters();
 
+  if(Object.keys(allRegisters).length === 0 &&
+    event.type != "deposit"){
+    return null
+  }
+  
   if(event.type === "deposit"){
-    createAccount(allRegisters, event)
-    adjustBalanceAfterDeposit(allRegisters, event) 
+    const accountExists = allRegisters?.accounts?.some(
+        account => account.id === event.destination.id
+      ) ?? false;
+
+    if (accountExists) {
+      adjustBalanceAfterDeposit(allRegisters, event);
+    } else {
+      createAccount(allRegisters, event);
+    }
   }
 
   if(event.type === "withdraw"){
@@ -34,9 +49,10 @@ async function validations(event: Event) {
   return allRegisters
 }
 
-const dataPath = fileURLToPath(
-  new URL('../data/store.json', import.meta.url)
-);
+/*const dataPath = path.resolve(
+  process.cwd(),
+  'src/banking-api/data/store.json'
+);*/
 
 
 async function getAllRegisters(): Promise<Register> {
