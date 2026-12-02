@@ -49,11 +49,6 @@ async function validations(event: Event) {
   return allRegisters
 }
 
-/*const dataPath = path.resolve(
-  process.cwd(),
-  'src/banking-api/data/store.json'
-);*/
-
 
 async function getAllRegisters(): Promise<Register> {
     
