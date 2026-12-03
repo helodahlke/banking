@@ -1,6 +1,5 @@
 
 import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { Register } from '../interface/event.interface.js';
 import { createAccount,
@@ -13,6 +12,8 @@ import { createAccount,
 import { Event } from '../interface/event.interface.js';
 import { env } from '../config/env.js';
 
+import { adjustResponseToDeposit, adjustResponseToTransfer, adjustResponseToWithdraw } from '../services/response-builder.service.js';
+
 const dataPath = env.storePath;
 
 
@@ -22,31 +23,46 @@ async function validations(event: Event) {
 
   if(Object.keys(allRegisters).length === 0 &&
     event.type != "deposit"){
-    return null
+    throw new Error("No account")
   }
+
+  let account;
+  let formatResponse;
   
   if(event.type === "deposit"){
     const accountExists = allRegisters?.accounts?.some(
-        account => account.id === event.destination.id
+        account => account.id === event.destination
       ) ?? false;
 
     if (accountExists) {
-      adjustBalanceAfterDeposit(allRegisters, event);
+      account = adjustBalanceAfterDeposit(allRegisters, event);
     } else {
-      createAccount(allRegisters, event);
+      account = createAccount(allRegisters, event);
     }
+
+    formatResponse = adjustResponseToDeposit(account)
   }
 
   if(event.type === "withdraw"){
-    adjustBalanceAfterWithdraw(allRegisters, event)
+    account = adjustBalanceAfterWithdraw(allRegisters, event)
+    formatResponse = adjustResponseToWithdraw(account)
   }
  
   if(event.type === "transfer"){
-    adjustBalanceAfterTransfer(allRegisters, event)
+  
+    console.log(allRegisters)
+
+    const { originAccount, destinationAccount} = adjustBalanceAfterTransfer(allRegisters, event)
+    formatResponse = adjustResponseToTransfer(originAccount, destinationAccount)
+
   }
 
   allRegisters.events.push(event);
-  return allRegisters
+
+  return {
+    registers: allRegisters, 
+    formatResponse
+  }
 }
 
 
@@ -72,13 +88,15 @@ async function resetData() {
 
 async function save(event: Event){
  
-  const registersToSave = await validations(event)
+  const { registers, formatResponse } = await validations(event)
 
   await writeFile(
     dataPath,
-    JSON.stringify(registersToSave, null, 2),
+    JSON.stringify(registers, null, 2),
     'utf-8'
   );
+
+  return formatResponse
 
 }
 

@@ -1,38 +1,39 @@
 
 import { Deposit, Transfer, Register, Event, Withdraw } from './../interface/event.interface.js'
 import { getAllRegisters } from '../repository/store.repository.js';
+import { Account } from '../interface/account.interface.js';
 
 async function getAccountById(id: string) {
-
+  let account; 
   const allRegisters = await getAllRegisters();
  
-  if(Object.keys(allRegisters).length === 0){
-    return null
+  if(Object.keys(allRegisters).length > 0){
+
+    account = allRegisters.accounts.find(
+      account => account.id === id
+    );
+
   }
-
-  const account = allRegisters.accounts.find(
-    account => account.id === id
-  );
-
   if(!account){
-    return null
+    throw new Error("No account")
   }
-  
+
   return account;
 
 }
 
-async function adjustBalanceAfterDeposit(allRegisters: Register, payload: Deposit) {
+function adjustBalanceAfterDeposit(allRegisters: Register, payload: Deposit) {
   
   const account = allRegisters.accounts.find(
-    account => account.id === payload.destination.id
+    account => account.id === payload.destination
   );
 
   if (!account) {
     throw new Error('Account not found');
   }
 
-  account.balance += payload.destination.balance;
+  account.balance += payload.amount;
+  return account
 }
 
 function adjustBalanceAfterWithdraw(allRegisters: Register, payload: Withdraw) {
@@ -42,6 +43,7 @@ function adjustBalanceAfterWithdraw(allRegisters: Register, payload: Withdraw) {
 
   if (account) {
     account.balance -= payload.amount;
+    return account
   }  
 
   if (!account) {
@@ -60,29 +62,46 @@ function adjustBalanceAfterTransfer(
     account => account.id === payload.origin
   );
 
-  const destinationAccount = allRegisters.accounts.find(
+  let destinationAccount = allRegisters.accounts.find(
     account => account.id === payload.destination
   );
 
-  if (!originAccount || !destinationAccount) {
+  if (!originAccount) {
     throw new Error("Non existing account");
   }
 
+  if (!destinationAccount) {
+    destinationAccount = createAccount(allRegisters,  {
+        "type": "deposit",
+        "destination": payload.destination,
+        "amount": 0  
+    });
+
+    
+  }
   if (originAccount.balance < payload.amount) {
     throw new Error("No balance");
   }
 
   originAccount.balance -= payload.amount;
+  
   destinationAccount.balance += payload.amount;
+ 
+  return { originAccount, destinationAccount }
 }
 
+function createAccount(allRegisters: Register, event: Deposit): Account {
+   const newAccount: Account = {
+    "amount": event.amount,
+    "id": event.destination,
+    "balance": event.amount
+  };
 
-async function createAccount(allRegisters: Register, event: Deposit) {
+  allRegisters.accounts.push(newAccount);
 
-  allRegisters.accounts.push(event.destination);
-
+  return newAccount;
+  
 }
-
 
 export {
   createAccount,
