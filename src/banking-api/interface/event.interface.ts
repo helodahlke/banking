@@ -8,7 +8,9 @@ export interface Register {
 
 export interface Deposit {
   type: "deposit",
-  destination: Account
+  destination: string,
+  amount: number
+
 }
 
 export interface Withdraw {
