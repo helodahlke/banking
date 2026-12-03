@@ -5,7 +5,6 @@ import {expect, describe, it, beforeAll} from '@jest/globals';
 import request from 'supertest';
 import { app } from '../app.js';
 import { getAllRegisters, resetData } from '../repository/store.repository.js';
-import { beforeEach } from 'node:test';
 
 describe('Banking API', () => {
 
@@ -17,10 +16,9 @@ describe('Banking API', () => {
       .post('/event')
       .send({
         "type": "deposit",
-        "destination": {
-            "id": "100",
-            "balance": 100
-        }
+        "destination": "100",
+         "amount": 100
+        
       });
 
     expect(response.status).toBe(201);
@@ -43,6 +41,7 @@ describe('Banking API', () => {
     const response = await request(app)
         .get('/balance?account_id=100')
         .send();
+    
     expect(response.status).toBe(200);
   })
 
@@ -63,33 +62,31 @@ describe('Banking API', () => {
   it('should update both account balance when transfer', async () => {
 
     resetData()
-    const initialBalance = 100;
-    const transferValue = 50;
-    const accountOrigin = "100"
+    const initialBalance = 10;
+    const transferValue = 10;
+    const accountOrigin = "20"
 
     await request(app)
       .post('/event')
       .send({
-        "type": "deposit",
-        "destination": {
-          "id": "100",
-          "balance": initialBalance
-        }});
+          "type":"deposit",
+          "destination":accountOrigin,
+          "amount":initialBalance
+        });
 
       await request(app)
       .post('/event')
       .send({
-        "type": "deposit",
-        "destination": {
-          "id": "300",
-          "balance": initialBalance
-        }});
+          "type":"deposit",
+          "destination":"300",
+          "amount": 0 
+        });
 
       await request(app)
         .post('/event')
         .send({
           "type": "transfer",
-          "origin": "100",
+          "origin": accountOrigin,
           "amount": transferValue,
           "destination": "300"
        });
@@ -112,7 +109,6 @@ describe('Banking API', () => {
 
       expect(response.status).toBe(200);
     })
-  })
 
   describe('validate errors', () => {
 
@@ -156,6 +152,7 @@ describe('Banking API', () => {
 
       expect(response.status).toBe(404);
     })
-
+  })
+ 
   }
 )
